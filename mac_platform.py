@@ -119,6 +119,47 @@ def input_access(ask=False):
         return False
 
 
+BUNDLE_ID = "gg.fullbench.app"
+TCC_SERVICE = {"screen": "ScreenCapture", "input": "Accessibility"}
+
+
+def reset_access(which):
+    """
+    Forget what macOS remembers about Full Bench for "screen" or "input".
+
+    macOS ties these permissions to the app's signature. After an update
+    with a new one, System Settings can show Full Bench switched on while
+    macOS still refuses it, with no error; turning it off and on again
+    fixes that. This does the "off" part (what `tccutil reset` does from
+    the Terminal), so the next request asks fresh and switching it on in
+    System Settings works. Only for Full Bench, never other apps.
+    """
+    try:
+        r = subprocess.run(["/usr/bin/tccutil", "reset", TCC_SERVICE[which],
+                            BUNDLE_ID], capture_output=True, timeout=10)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def relaunch():
+    """Open Full Bench again a moment after this copy quits (a new
+    Screen Recording permission only counts from the next start)."""
+    try:
+        from AppKit import NSBundle
+        path = str(NSBundle.mainBundle().bundlePath())
+    except Exception:
+        return False
+    if not path.endswith(".app"):
+        return False             # run from source, not the built app
+    try:
+        subprocess.Popen(["/bin/sh", "-c", 'sleep 1.5; /usr/bin/open "$0"', path],
+                         start_new_session=True)
+        return True
+    except OSError:
+        return False
+
+
 def open_settings(which):
     """Open System Settings at the Screen Recording or Accessibility
     list. which: "screen" or "input"."""

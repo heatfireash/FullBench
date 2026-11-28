@@ -2172,6 +2172,21 @@ class App(tk.Tk):
         if screen and clicks:
             return
         if not getattr(self, "_mac_asked", False):
+            # once per version: an update with a new signature can leave
+            # System Settings showing Full Bench allowed while macOS
+            # refuses it. Forget the old entry first, so allowing it in
+            # System Settings works the first time (no off and on again)
+            if self.cfg.get("mac_perm_reset") != VERSION:
+                for which, ok in (("screen", screen), ("input", clicks)):
+                    if not ok and mac_platform.reset_access(which):
+                        self.log(f"macOS permission ({which}) cleared so it "
+                                 "can be allowed again.")
+                self.cfg["mac_perm_reset"] = VERSION
+                try:
+                    self.settings_mod.save(self.cfg)
+                except Exception:
+                    pass
+        if not getattr(self, "_mac_asked", False):
             self._mac_asked = True
             # macOS's own requests, then a window saying what they're for
             if not screen:
@@ -2224,13 +2239,24 @@ class App(tk.Tk):
                 ttk.Button(row, text="Open System Settings",
                            command=lambda w=which: mac_platform.open_settings(w)
                            ).pack(anchor="w", pady=(6, 0))
-        tk.Label(dlg, text="Turn on Full Bench in each list, then quit and "
-                           "reopen Full Bench. Until then, a battle log you "
-                           "copy yourself is still recorded.",
+        tk.Label(dlg, text="Turn on Full Bench in each list, then restart "
+                           "Full Bench. Until then, a battle log you copy "
+                           "yourself is still recorded.",
                  bg=SURFACE, fg=MUTED, font=ui(9), wraplength=420,
                  justify="left").pack(anchor="w", padx=18, pady=(16, 0))
-        ttk.Button(dlg, text="Close", command=dlg.destroy).pack(
-            anchor="e", padx=18, pady=14)
+        btns = tk.Frame(dlg, bg=SURFACE)
+        btns.pack(fill="x", padx=18, pady=14)
+
+        def restart():
+            # a new Screen Recording permission counts from the next start
+            if mac_platform.relaunch():
+                self._mac_quit()
+            else:
+                messagebox.showinfo(APP_NAME, "Quit Full Bench from the menu "
+                                    "bar icon and open it again.", parent=dlg)
+        ttk.Button(btns, text="Close", command=dlg.destroy).pack(side="right")
+        ttk.Button(btns, text="Restart Full Bench", command=restart).pack(
+            side="right", padx=(0, 8))
         dlg.transient(self)
         dlg.lift()
 

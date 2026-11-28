@@ -23,6 +23,11 @@ CHANGELOG = [
         "as incomplete because they have two Setups. They count as one "
         "match: the result from Sudden Death, everything else from the "
         "main game.",
+        "Mac: macOS keeps Full Bench's Screen Recording and Accessibility "
+        "permissions when you update from now on. If an update ever shows "
+        "them switched on but not working, Full Bench clears the old entry "
+        "itself, so switching it on works the first time, and its "
+        "permission window has a Restart Full Bench button.",
     ]),
     ("1.37.5", "2026-11-24", [
         "Games are now saved by themselves when Pokémon TCG Live runs full "
