@@ -26,9 +26,12 @@ source and fails), and its Tk draws the app badly.
 The app is signed "ad hoc" (no Apple Developer account), which is fine
 on your own Mac. Two things follow from that:
 
-  * macOS ties Screen Recording and Accessibility to the exact build. A
-    new build can show as allowed and still be refused, with no error.
-    After installing one, reset both and allow them again:
+  * macOS ties Screen Recording and Accessibility to the app's signature.
+    Ad hoc, every build has a new one, so a new build can show as allowed
+    and still be refused, with no error. Build with your own certificate
+    instead and they're kept across updates (see sign()):
+        FULLBENCH_SIGN_ID="Full Bench" python build_mac.py
+    If they're refused anyway, reset both and allow them again:
         tccutil reset ScreenCapture gg.fullbench.app
         tccutil reset Accessibility gg.fullbench.app
   * Someone who downloads it gets "Apple could not verify Full Bench".
@@ -209,11 +212,23 @@ def finish_plist(app, ver):
 
 
 def sign(app):
-    """Changing Info.plist breaks PyInstaller's signature, so sign again:
-    ad hoc ("-"), or with a Developer ID if FULLBENCH_SIGN_ID is set."""
+    """
+    Changing Info.plist breaks PyInstaller's signature, so sign again:
+    ad hoc ("-") unless FULLBENCH_SIGN_ID names a certificate.
+
+    With your own certificate (Keychain Access > Certificate Assistant >
+    Create a Certificate, type Code Signing, e.g. "Full Bench") every build
+    has the same identity, so macOS keeps Screen Recording and
+    Accessibility across updates instead of asking again each time.
+
+    The hardened runtime is only for a real "Developer ID Application"
+    certificate (needed to notarize). It refuses to load anything inside
+    the app signed by someone else -- Python itself is signed by
+    python.org -- so with your own certificate the app couldn't start.
+    """
     ident = os.environ.get("FULLBENCH_SIGN_ID", "-")
     args = ["codesign", "--force", "--deep", "--sign", ident]
-    if ident != "-":
+    if ident.startswith("Developer ID"):
         args += ["--options", "runtime", "--timestamp"]
     r = subprocess.run(args + [str(app)])
     if r.returncode == 0:
