@@ -6,7 +6,7 @@ worth telling a user about. The About tab reads both from here, so there
 is one place to edit.
 """
 
-VERSION = "1.37.5"
+VERSION = "1.37.6"
 
 # Where the "support Full Bench" links point. Ko-fi charges no fee on
 # donations; Buy Me a Coffee takes 5%. Either works -- change the URL.
@@ -17,6 +17,13 @@ DONATE_LABEL = "Support Full Bench on Ko-fi"
 DISCORD_URL = "https://discord.gg/9HHgfca4At"
 
 CHANGELOG = [
+    ("1.37.6", "2026-11-28", [
+        "Games that go to Sudden Death (both players take their last Prize "
+        "card at once) are now saved. The app was turning their logs away "
+        "as incomplete because they have two Setups. They count as one "
+        "match: the result from Sudden Death, everything else from the "
+        "main game.",
+    ]),
     ("1.37.5", "2026-11-24", [
         "Games are now saved by themselves when Pokémon TCG Live runs full "
         "screen at a resolution smaller than your screen, or a different "

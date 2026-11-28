@@ -146,8 +146,11 @@ def validate(text: str):
                 problems.append("won on prizes without taking six")
         if d["turns"] and d["turns"] > 80:
             problems.append("implausible turn count")
-        opening = t.count("drew 7 cards for the opening hand")
-        if opening != 2:
+        # both players' opening hands, in each game when there was a
+        # Sudden Death (which starts with a new Setup)
+        i = t.find(SUDDEN_DEATH)
+        games = [t[:i], t[i + len(SUDDEN_DEATH):]] if i >= 0 else [t]
+        if any(g.count("drew 7 cards for the opening hand") != 2 for g in games):
             problems.append("opening hands not drawn for both players")
     return not problems, problems
 
@@ -271,6 +274,9 @@ def _count(d, k, n=1):
     d[k] = d.get(k, 0) + n
 
 
+SUDDEN_DEATH = "Entering Sudden Death."
+
+
 def parse(text: str, me: str | None = None) -> dict:
     """
     Parse a battle log into a dict.
@@ -278,8 +284,33 @@ def parse(text: str, me: str | None = None) -> dict:
     `me` is optional: if omitted, the first player listed is assumed.
     Fields that cannot be determined come back as None rather than a
     guess, so a bad parse shows up as a gap instead of wrong data.
+
+    When both players take their last Prize card at once, the game goes to
+    Sudden Death: "Entering Sudden Death.", then a new Setup and a game for
+    one Prize card, all in the same log. That's one match: who won and how
+    come from the Sudden Death game, everything else (turns, Prizes,
+    mulligans, Knock Outs, who went first) from the main game, and the
+    cards seen are the most of each either game showed.
     """
     t = _norm(text)
+    i = t.find(SUDDEN_DEATH)
+    if i >= 0:
+        main = parse(t[:i], me)
+        if main.get("parse_ok"):
+            sd = parse(t[i + len(SUDDEN_DEATH):], main["player"])
+            main["result"] = sd.get("result")
+            main["win_reason"] = sd.get("win_reason")
+            for key in ("player_cards", "opponent_cards"):
+                both = dict(main.get(key) or {})
+                for c, n in (sd.get(key) or {}).items():
+                    both[c] = max(both.get(c, 0), n)
+                main[key] = both
+            main["sudden_death"] = True
+            return main
+    return _parse_one(t, me)
+
+
+def _parse_one(t, me):
     names = players(t)
     if not names:
         return {"parse_ok": False, "reason": "no players found"}
