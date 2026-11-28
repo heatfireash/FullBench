@@ -59,7 +59,8 @@ REQUIRED = ["ptcgl_gui.py", "ptcgl_tracker.py", "ptcgl_parse.py", "overlay.py",
             "look.py", "mac_platform.py", "welcome.py",
             "battlelog_button.png", "copy_button.png", "continue_button.png",
             "icon.ico", "logo_small.png",
-            "gate_replays.png", "gate_stats.png", "gate_devices.png", "gate_meta.png"]
+            "gate_replays.png", "gate_stats.png", "gate_devices.png", "gate_meta.png",
+            "pyi_rth_cv2.py"]
 
 # module -> pip package. PyInstaller only bundles what's installed in the
 # Python that runs it, so a missing one would build fine and then fail
