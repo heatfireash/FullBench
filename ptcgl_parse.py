@@ -120,9 +120,11 @@ def validate(text: str):
     t = _norm(text)
     if not SETUP_RE.search(t):
         problems.append("no Setup section")
+    # a game counts once the first turn is over (the second has begun):
+    # one conceded in Setup or the first turn has nothing in it to record
     turns = TURN_RE.findall(t)
-    if len(turns) < 1:
-        problems.append("no turns")
+    if len(turns) < 2:
+        problems.append("ended before the first turn was over")
     names = players(t)
     if len(names) != 2:
         problems.append(f"expected 2 players, found {len(names)}")
