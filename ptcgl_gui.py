@@ -1120,12 +1120,6 @@ class App(tk.Tk):
              "Shows \"signed in\" instead of your email at the top of the "
              "app and in Settings. Useful when streaming or sharing "
              "screenshots."),
-            ("ignore_no_attack",
-             "Ignore matches where neither player attacked",
-             "An instant concede is not a game, and counting it moves "
-             "your win rate without saying anything about how the decks "
-             "play. These matches are still recorded and still visible "
-             "in the Matches tab, they just don't count."),
             ("developer_mode", "Developer mode",
              "Shows the Activity tab: a live log of what the watchers are "
              "doing. Useful when something isn't being captured, noise "
@@ -2172,16 +2166,22 @@ class App(tk.Tk):
         if screen and clicks:
             return
         if not getattr(self, "_mac_asked", False):
-            # once per version: an update with a new signature can leave
+            # once per build: an update with a new signature can leave
             # System Settings showing Full Bench allowed while macOS
             # refuses it. Forget the old entry first, so allowing it in
-            # System Settings works the first time (no off and on again)
-            if self.cfg.get("mac_perm_reset") != VERSION:
+            # System Settings works the first time (no off and on again).
+            # A build is its version and when the app file was made, so
+            # two builds of one version (testing one) each get it
+            try:
+                build = f"{VERSION}:{int(os.path.getmtime(sys.executable))}"
+            except OSError:
+                build = VERSION
+            if self.cfg.get("mac_perm_reset") != build:
                 for which, ok in (("screen", screen), ("input", clicks)):
                     if not ok and mac_platform.reset_access(which):
                         self.log(f"macOS permission ({which}) cleared so it "
                                  "can be allowed again.")
-                self.cfg["mac_perm_reset"] = VERSION
+                self.cfg["mac_perm_reset"] = build
                 try:
                     self.settings_mod.save(self.cfg)
                 except Exception:
@@ -2305,7 +2305,7 @@ class App(tk.Tk):
         threading.Thread(target=wrap(
             lambda: ptcgl_tracker.watch_clipboard(
                 stop=self.stop_evt,
-                ignore_no_attack=self.cfg.get("ignore_no_attack", True)),
+                ignore_no_attack=False),
             "tracker"), daemon=True).start()
         self.log("clipboard watcher started.")
 
@@ -2407,8 +2407,7 @@ class App(tk.Tk):
         if sel != "All decks":
             note += f" with {sel}"
         if ignored:
-            note += (f"   \u00b7 {ignored} ignored "
-                     f"(no attacks made)")
+            note += f"   \u00b7 {ignored} ignored"
         self.filter_note.configure(text=note)
         self._nudge_state()
 

@@ -35,7 +35,6 @@ DEFAULTS = {
     "minimise_to_tray": False,   # Windows: hide by the clock, keep recording
     "tray_told": False,          # the "still running" balloon was shown
     "block_continue": True,
-    "ignore_no_attack": True,
     "developer_mode": False,
     "cloud_token": "",     # device token, never the password
     "cloud_email": "",

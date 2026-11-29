@@ -6,7 +6,7 @@ worth telling a user about. The About tab reads both from here, so there
 is one place to edit.
 """
 
-VERSION = "1.37.6"
+VERSION = "1.37.7"
 
 # Where the "support Full Bench" links point. Ko-fi charges no fee on
 # donations; Buy Me a Coffee takes 5%. Either works -- change the URL.
@@ -17,6 +17,12 @@ DONATE_LABEL = "Support Full Bench on Ko-fi"
 DISCORD_URL = "https://discord.gg/9HHgfca4At"
 
 CHANGELOG = [
+    ("1.37.7", "2026-11-29", [
+        "Games where nobody attacked now count, like a concede after a few "
+        "turns. Ones the app set aside before count again and upload with "
+        "the next sync. The \"Ignore matches where neither player "
+        "attacked\" setting is gone.",
+    ]),
     ("1.37.6", "2026-11-28", [
         "Games that go to Sudden Death (both players take their last Prize "
         "card at once) are now saved. The app was turning their logs away "

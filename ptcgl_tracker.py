@@ -140,6 +140,18 @@ def open_db(verbose=True):
     conn = sqlite3.connect(DB_PATH)
     conn.executescript(SCHEMA)
     migrate(conn, verbose)
+    # games where nobody attacked count now (1.37.7): the ones set aside
+    # before count again, and go up with the next sync
+    try:
+        n = conn.execute("UPDATE matches SET excluded=NULL "
+                         "WHERE excluded='no attacks made'").rowcount
+        if n:
+            conn.commit()
+            if verbose:
+                print(f"[tracker] {n} match(es) where nobody attacked "
+                      "count now")
+    except sqlite3.OperationalError:
+        pass
     conn.execute("PRAGMA user_version = 2")
     return conn
 
@@ -464,7 +476,7 @@ def relabel_from_clusters(conn, verbose=True):
 # ---------------------------------------------------------------- store
 
 def store(conn, text: str, me: str, deck_label: str | None,
-          ignore_no_attack: bool = True) -> bool:
+          ignore_no_attack: bool = False) -> bool:
     # Exact duplicate: one indexed lookup on a UNIQUE column, so this
     # costs the same whether there are ten matches or ten thousand.
     h = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
@@ -589,7 +601,7 @@ def store(conn, text: str, me: str, deck_label: str | None,
 # ---------------------------------------------------------------- main
 
 def watch_clipboard(me=None, deck=None, poll=0.4, stop=None,
-                    ignore_no_attack=True):
+                    ignore_no_attack=False):
     """Poll the clipboard until `stop` (a threading.Event) is set."""
     conn = open_db()
     print(f"[tracker] watching clipboard. db={DB_PATH}")
