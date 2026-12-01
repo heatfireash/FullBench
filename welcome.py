@@ -19,6 +19,7 @@ simply means no welcome, and the app works as it always has.
 """
 
 import base64
+import sys
 import tkinter as tk
 from fractions import Fraction
 
@@ -36,6 +37,14 @@ ACCENT_DK = "#d9ab0f"
 BLUE = "#1d5fd1"          # the app's blue, as for wins
 SCRIM = "#2f3340"
 SCRIM_ALPHA = 0.62
+# On a Mac the cover is drawn inside the app's own window: macOS (26
+# Tahoe at least) can stack two borderless windows the wrong way round,
+# putting the see-through grey over the card, where it takes every click
+# and the app looks frozen. Inside the window nothing can go over the
+# card. It can't be see-through there, so it's the grey it would look like
+# over the app.
+INLINE = sys.platform == "darwin"
+SCRIM_SOLID = "#9b9ca1"
 
 # sizes below are at 96 dpi; everything is multiplied by the screen scale
 CARD_W = 900
@@ -87,6 +96,17 @@ class SignInGate:
     # ---------------------------------------------------------- show/hide
     def show(self):
         if self._open:
+            return
+        if INLINE:
+            try:
+                self.scrim = tk.Frame(self.root, bg=SCRIM_SOLID, cursor="arrow")
+                self.card = tk.Frame(self.root, bg=LINE)
+                self._open = True
+                self._layout()
+                self._ids.append(("<Configure>", self.root.bind(
+                    "<Configure>", self._on_root, add="+")))
+            except Exception:
+                self.close()
             return
         try:
             self.scrim = tk.Toplevel(self.root)
@@ -167,6 +187,12 @@ class SignInGate:
         self._after = None
         if not self._open:
             return
+        if INLINE:                       # inside the window: it follows
+            try:
+                self._layout()
+            except tk.TclError:
+                self.close()
+            return
         try:
             if self.root.state() in ("iconic", "withdrawn"):
                 self.scrim.withdraw()
@@ -193,7 +219,11 @@ class SignInGate:
                       r.winfo_width(), r.winfo_height())
         if w < 100 or h < 100:
             return
-        self.scrim.geometry(f"{w}x{h}+{x}+{y}")
+        if INLINE:
+            x = y = 0                    # placed inside the window
+            self.scrim.place(x=0, y=0, relwidth=1, relheight=1)
+        else:
+            self.scrim.geometry(f"{w}x{h}+{x}+{y}")
 
         cw = min(int(CARD_W * s), w - int(60 * s))
         room = h - int(24 * s)
@@ -208,6 +238,12 @@ class SignInGate:
             if ch <= room or compact == 2:
                 break
         ch = min(ch, room)
+        if INLINE:
+            self.card.place(x=(w - cw) // 2, y=max(0, (h - ch) // 2),
+                            width=cw, height=ch)
+            self.scrim.lift()            # above the app's own widgets
+            self.card.lift()
+            return
         where = (f"{cw}x{ch}+{x + (w - cw) // 2}"
                  f"+{y + max(0, (h - ch) // 2)}")
         self.card.geometry(where)

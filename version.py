@@ -22,6 +22,9 @@ CHANGELOG = [
         "turns. Ones the app set aside before count again and upload with "
         "the next sync. The \"Ignore matches where neither player "
         "attacked\" setting is gone.",
+        "Mac: the sign-in window no longer freezes Full Bench on macOS 26 "
+        "Tahoe. Its grey background could end up over it, catching every "
+        "click.",
     ]),
     ("1.37.6", "2026-11-28", [
         "Games that go to Sudden Death (both players take their last Prize "
